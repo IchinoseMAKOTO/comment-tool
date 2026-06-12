@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="コメント周り">
+  <title>コメント周りツール</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', sans-serif;
+      background: #f5f5f7;
+      color: #1c1c1e;
+      min-height: 100vh;
+    }
+
+    /* ヘッダー */
+    .header {
+      background: #fff;
+      padding: 16px 20px 12px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 1px 0 rgba(0,0,0,0.1);
+    }
+    .header h1 {
+      font-size: 20px;
+      font-weight: 700;
+      color: #1c1c1e;
+    }
+    .header .date {
+      font-size: 12px;
+      color: #8e8e93;
+      margin-top: 2px;
+    }
+
+    /* 進捗バー */
+    .progress-wrap {
+      background: #fff;
+      padding: 14px 20px;
+      border-bottom: 1px solid #e5e5ea;
+    }
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: #636366;
+      margin-bottom: 8px;
+    }
+    .progress-label .count {
+      font-weight: 700;
+      color: #007aff;
+      font-size: 15px;
+    }
+    .progress-bar {
+      background: #e5e5ea;
+      border-radius: 6px;
+      height: 8px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      background: linear-gradient(90deg, #007aff, #34c759);
+      height: 100%;
+      border-radius: 6px;
+      transition: width 0.4s ease;
+    }
+    .progress-fill.done { background: #34c759; }
+
+    /* タブ */
+    .tabs {
+      display: flex;
+      background: #fff;
+      border-bottom: 1px solid #e5e5ea;
+      padding: 0 20px;
+    }
+    .tab {
+      flex: 1;
+      text-align: center;
+      padding: 10px 0;
+      font-size: 13px;
+      color: #8e8e93;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: all 0.2s;
+    }
+    .tab.active {
+      color: #007aff;
+      border-bottom-color: #007aff;
+      font-weight: 600;
+    }
+
+    /* リスト */
+    .list { padding: 12px 16px; }
+    .card {
+      background: #fff;
+      border-radius: 14px;
+      margin-bottom: 10px;
+      padding: 14px 16px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+      transition: transform 0.15s, opacity 0.3s;
+    }
+    .card.done-card { opacity: 0.5; }
+    .card:active { transform: scale(0.98); }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 16px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .card-info { flex: 1; min-width: 0; }
+    .username {
+      font-size: 15px;
+      font-weight: 600;
+      color: #1c1c1e;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .meta {
+      font-size: 11px;
+      color: #8e8e93;
+      margin-top: 2px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .priority-badge {
+      background: #fff3cd;
+      color: #856404;
+      padding: 1px 6px;
+      border-radius: 10px;
+      font-size: 10px;
+      font-weight: 600;
+    }
+    .reaction-badge {
+      background: #d1f2eb;
+      color: #0e6655;
+      padding: 1px 6px;
+      border-radius: 10px;
+      font-size: 10px;
+    }
+
+    /* アクションボタン */
+    .card-actions {
+      display: flex;
+      gap: 8px;
+    }
+    .btn-ig {
+      flex: 1;
+      background: linear-gradient(135deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+    }
+    .btn-done {
+      width: 48px;
+      background: #e8fdf0;
+      color: #34c759;
+      border: 2px solid #34c759;
+      border-radius: 10px;
+      font-size: 20px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+    .btn-done.active {
+      background: #34c759;
+      color: #fff;
+    }
+
+    /* 反応ボタン */
+    .reactions-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .btn-reaction {
+      flex: 1;
+      background: #f2f2f7;
+      border: none;
+      border-radius: 8px;
+      padding: 6px 4px;
+      font-size: 11px;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+    }
+    .btn-reaction.selected {
+      background: #007aff;
+      color: #fff;
+    }
+
+    /* 管理タブ */
+    .manage-section { padding: 16px; }
+    .section-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #8e8e93;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 10px;
+      padding: 0 4px;
+    }
+    .account-row {
+      background: #fff;
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+    .account-row .name { flex: 1; font-size: 14px; font-weight: 500; }
+    .account-row .last { font-size: 11px; color: #8e8e93; }
+    .status-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+    }
+    .status-dot.アクティブ { background: #34c759; }
+    .status-dot.休止 { background: #ff9500; }
+    .status-dot.卒業 { background: #8e8e93; }
+    .status-dot.未コメント { background: #007aff; }
+
+    /* ローディング */
+    .loading {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 60px 20px;
+      color: #8e8e93;
+      gap: 16px;
+    }
+    .spinner {
+      width: 36px; height: 36px;
+      border: 3px solid #e5e5ea;
+      border-top-color: #007aff;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* 完了メッセージ */
+    .complete-msg {
+      text-align: center;
+      padding: 40px 20px;
+    }
+    .complete-msg .emoji { font-size: 60px; margin-bottom: 16px; }
+    .complete-msg h2 { font-size: 20px; font-weight: 700; margin-bottom: 8px; }
+    .complete-msg p { color: #636366; font-size: 14px; }
+
+    /* 空状態 */
+    .empty { text-align: center; padding: 40px; color: #8e8e93; font-size: 14px; }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <h1>📣 コメント周りツール</h1>
+  <div class="date" id="today-date"></div>
+</div>
+
+<div class="progress-wrap">
+  <div class="progress-label">
+    <span>今日の進捗</span>
+    <span class="count" id="progress-text">0 / 10</span>
+  </div>
+  <div class="progress-bar">
+    <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="showTab('today')">今日の10件</div>
+  <div class="tab" onclick="showTab('all')">全アカウント</div>
+</div>
+
+<div id="tab-today">
+  <div class="list" id="today-list">
+    <div class="loading"><div class="spinner"></div><span>読み込み中...</span></div>
+  </div>
+</div>
+
+<div id="tab-all" style="display:none">
+  <div class="manage-section" id="all-list">
+    <div class="loading"><div class="spinner"></div><span>読み込み中...</span></div>
+  </div>
+</div>
+
+<script>
+const API = 'https://script.google.com/macros/s/AKfycbxuDwgk1UW0t1hLzZE4tq_ZQfzVLo-gP-iwrHJv-X8FL84Xu_YOPnKoSXzVktyuv27Ovw/exec'
+
+let session = { accounts: [], completed: [] }
+let allAccounts = []
+
+// 今日の日付
+const today = new Date()
+document.getElementById('today-date').textContent =
+  today.getFullYear() + '年' + (today.getMonth()+1) + '月' + today.getDate() + '日（' +
+  ['日','月','火','水','木','金','土'][today.getDay()] + '）'
+
+// タブ切り替え
+function showTab(name) {
+  document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', ['today','all'][i] === name))
+  document.getElementById('tab-today').style.display = name === 'today' ? '' : 'none'
+  document.getElementById('tab-all').style.display = name === 'all' ? '' : 'none'
+  if (name === 'all' && allAccounts.length === 0) loadAll()
+}
+
+// API呼び出し
+async function api(action, body = null) {
+  if (body) {
+    const r = await fetch(API, { method: 'POST', body: JSON.stringify({ action, ...body }) })
+    return r.json()
+  } else {
+    const r = await fetch(API + '?action=' + action)
+    return r.json()
+  }
+}
+
+// セッション読み込み
+async function loadSession() {
+  try {
+    const data = await api('getSession')
+    session = data
+    renderToday()
+  } catch(e) {
+    document.getElementById('today-list').innerHTML =
+      '<div class="empty">読み込みに失敗しました。<br>再読み込みしてください。</div>'
+  }
+}
+
+// 今日リストを描画
+function renderToday() {
+  const list = document.getElementById('today-list')
+  const { accounts, completed } = session
+
+  if (!accounts || accounts.length === 0) {
+    list.innerHTML = '<div class="empty">今日のリストがありません</div>'
+    return
+  }
+
+  // 進捗更新
+  const doneCount = completed.length
+  const total = accounts.length
+  document.getElementById('progress-text').textContent = doneCount + ' / ' + total
+  const pct = Math.round(doneCount / total * 100)
+  const fill = document.getElementById('progress-fill')
+  fill.style.width = pct + '%'
+  fill.className = 'progress-fill' + (pct === 100 ? ' done' : '')
+
+  if (doneCount >= total) {
+    list.innerHTML = `<div class="complete-msg">
+      <div class="emoji">🎉</div>
+      <h2>今日のコメント完了！</h2>
+      <p>お疲れ様でした✨<br>また明日も頑張りましょう！</p>
+    </div>`
+    return
+  }
+
+  // 未完了を先に
+  const sorted = [
+    ...accounts.filter(a => !completed.includes(a.username)),
+    ...accounts.filter(a => completed.includes(a.username)),
+  ]
+
+  list.innerHTML = sorted.map(a => {
+    const isDone = completed.includes(a.username)
+    const initial = a.username[0].toUpperCase()
+    const reactions = a.reactions || ''
+    return `
+    <div class="card ${isDone ? 'done-card' : ''}" id="card-${a.username}">
+      <div class="card-header">
+        <div class="avatar">${initial}</div>
+        <div class="card-info">
+          <div class="username">@${a.username}</div>
+          <div class="meta">
+            最終: ${a.last_comment || '未'}
+            ${parseInt(a.priority) > 0 ? '<span class="priority-badge">⭐ 優先</span>' : ''}
+            ${reactions ? '<span class="reaction-badge">' + reactions + '</span>' : ''}
+          </div>
+        </div>
+      </div>
+      <div class="card-actions">
+        <a class="btn-ig" href="${a.url}" target="_blank">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="white"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
+          Instagram を開く
+        </a>
+        <button class="btn-done ${isDone ? 'active' : ''}" onclick="toggleDone('${a.username}', this)">
+          ${isDone ? '✓' : '○'}
+        </button>
+      </div>
+      ${!isDone ? `
+      <div class="reactions-row">
+        <button class="btn-reaction ${reactions.includes('いいね') ? 'selected' : ''}" onclick="toggleReaction('${a.username}', 'いいね❤️', this)">❤️ いいね</button>
+        <button class="btn-reaction ${reactions.includes('返信') ? 'selected' : ''}" onclick="toggleReaction('${a.username}', '返信💬', this)">💬 返信</button>
+        <button class="btn-reaction ${reactions.includes('フォロー') ? 'selected' : ''}" onclick="toggleReaction('${a.username}', 'フォロー✨', this)">✨ フォロー</button>
+      </div>` : ''}
+    </div>`
+  }).join('')
+}
+
+// コメント完了トグル
+async function toggleDone(username, btn) {
+  const isDone = btn.classList.contains('active')
+  if (!isDone) {
+    btn.textContent = '✓'
+    btn.classList.add('active')
+    const card = document.getElementById('card-' + username)
+    setTimeout(() => { card.classList.add('done-card') }, 300)
+    session.completed.push(username)
+    renderProgress()
+    await api('markDone', { username })
+  }
+}
+
+function renderProgress() {
+  const doneCount = session.completed.length
+  const total = session.accounts.length
+  document.getElementById('progress-text').textContent = doneCount + ' / ' + total
+  const pct = Math.round(doneCount / total * 100)
+  const fill = document.getElementById('progress-fill')
+  fill.style.width = pct + '%'
+  fill.className = 'progress-fill' + (pct === 100 ? ' done' : '')
+  if (doneCount >= total) {
+    setTimeout(() => renderToday(), 800)
+  }
+}
+
+// 反応トグル
+async function toggleReaction(username, reaction, btn) {
+  btn.classList.toggle('selected')
+  const card = document.getElementById('card-' + username)
+  const selected = Array.from(card.querySelectorAll('.btn-reaction.selected'))
+    .map(b => b.textContent.trim()).join(' ')
+  await api('updateReaction', { username, reactions: selected })
+  // アカウント更新
+  const acc = session.accounts.find(a => a.username === username)
+  if (acc) acc.reactions = selected
+}
+
+// 全アカウント読み込み
+async function loadAll() {
+  const data = await api('getAccounts')
+  allAccounts = data.accounts || []
+  renderAll()
+}
+
+function renderAll() {
+  const el = document.getElementById('all-list')
+  const groups = ['アクティブ', '休止', '卒業', '未コメント']
+  el.innerHTML = groups.map(status => {
+    const items = allAccounts.filter(a => a.status === status)
+    if (items.length === 0) return ''
+    return `
+    <div class="section-title">${status} (${items.length})</div>
+    ${items.map(a => `
+    <div class="account-row">
+      <div class="status-dot ${a.status}"></div>
+      <div class="name">@${a.username}</div>
+      <div class="last">最終: ${a.last_comment || '未'}</div>
+      <select onchange="changeStatus('${a.username}', this.value)" style="font-size:12px;border:1px solid #e5e5ea;border-radius:6px;padding:3px 6px;background:#fff">
+        ${['アクティブ','休止','卒業','未コメント'].map(s =>
+          `<option value="${s}" ${s === a.status ? 'selected' : ''}>${s}</option>`
+        ).join('')}
+      </select>
+    </div>`).join('')}`
+  }).join('')
+}
+
+async function changeStatus(username, status) {
+  await api('updateStatus', { username, status })
+  const acc = allAccounts.find(a => a.username === username)
+  if (acc) acc.status = status
+  renderAll()
+}
+
+// 起動
+loadSession()
+</script>
+</body>
+</html>
